@@ -1,0 +1,8 @@
+{
+  "name": "constraint-solver",
+  "version": "0.1.0",
+  "description": "Solve constraint satisfaction and optimization problems using MiniZinc with Gecode or Chuffed solvers.",
+  "skills": [
+    "skills/constraint-solver"
+  ]
+}

@@ -1,0 +1,26 @@
+# Build artifacts
+bin/
+dist/
+build/
+minizinc_bundle/
+*.spec.log
+
+# Python build environment
+.build_venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# PyInstaller
+*.manifest
+*.spec.bak
+
+# Temp files
+/tmp/minizinc_*
+*.mzn.bak
+
+# OS
+.DS_Store
+Thumbs.db

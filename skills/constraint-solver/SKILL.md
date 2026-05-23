@@ -140,7 +140,7 @@ rm -f "$TMPFILE"
 ## Step 5 — Present the result
 
 **On success (exit 0):**
-- Show the variable assignments to the user
+- Show the variable assignments to the user as a
 - Interpret the solution in terms of the original problem
   (e.g., "Nurse A works Monday and Wednesday")
 - If the user asked to optimize, state the objective value achieved

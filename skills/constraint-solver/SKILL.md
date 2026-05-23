@@ -83,64 +83,64 @@ When in doubt: try **gecode** first. If it times out or struggles, retry with
 
 ---
 
-## Step 4 — Run the solver
+## Step 4 — Solve loop
 
-### 4a. Write model to a temp file
+Use `/tmp/minizinc_problem_<timestamp>.mzn` as the model file, where
+`<timestamp>` is the current Unix timestamp (e.g. `1716900000`). Generate this
+path once at the start and reuse it for all iterations of the loop.
 
-Save the MiniZinc model to a temporary file:
+The solver binary is at `<plugin_root>/bin/minizinc-solver`. If it is missing,
+tell the user to run `./build.sh` first.
+
+The loop below repeats for the initial model and for every fix. All four
+sub-steps must be executed in order on every iteration — no exceptions.
+
+---
+
+### 4.1 — SHOW
+
+Output the complete current model as a fenced code block **before calling any
+tool**. This is mandatory on every iteration, including after a fix.
+
+````
+```minizinc
+<full .mzn content>
+```
+````
+
+---
+
+### 4.2 — WRITE
+
+Use the **Write tool** (not bash) to write the model to the timestamped path.
+This avoids shell permission prompts and does not echo the content a second time.
+
+---
+
+### 4.3 — RUN
 
 ```bash
-TMPFILE=$(mktemp /tmp/problem_XXXXXX.mzn)
-cat > "$TMPFILE" << 'EOF'
-<paste the .mzn content here>
-EOF
+<plugin_root>/bin/minizinc-solver /tmp/minizinc_problem_<timestamp>.mzn --solver <gecode|chuffed> [--timeout 60] [--all]
 ```
 
-### 4b. Locate the binary
+---
 
-The `minizinc-solver` binary lives at `bin/minizinc-solver` relative to this
-plugin's root directory. Find the plugin root:
+### 4.4 — DECIDE
 
-```bash
-# The SKILL.md is at: <plugin_root>/skills/constraint-solver/SKILL.md
-# So the binary is at:
-PLUGIN_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SOLVER="$PLUGIN_ROOT/bin/minizinc-solver"
-```
+| Exit code | Meaning | Next action |
+|---|---|---|
+| `0` | Solution found | → Step 5 (present result) |
+| `1` | UNSATISFIABLE | → Step 5 (report UNSAT) |
+| `2` | Model error | Fix the model → **back to 4.1** |
 
-If the binary is missing, instruct the user:
-> The solver binary has not been built yet. Run `./build.sh` from the plugin
-> directory to download MiniZinc and build the binary (~50 MB, one-time).
-
-### 4c. Invoke the solver
-
-```bash
-"$SOLVER" "$TMPFILE" --solver <gecode|chuffed> [--timeout 60]
-```
-
-| Flag | When to use |
-|---|---|
-| `--timeout 30` | Add for any problem that might take >10 s |
-| `--all` | Only for satisfaction problems when user wants every solution |
-| `--solver chuffed` | Per table in Step 3 |
-
-Exit codes:
-- `0` — solution found; output is the variable assignments
-- `1` — UNSATISFIABLE (or no solutions exist); report this to the user
-- `2` — model error or timeout without solution; show stderr to user
-
-### 4d. Clean up
-
-```bash
-rm -f "$TMPFILE"
-```
+On exit 2: explain the error, correct the model, then restart at **4.1** —
+the fixed model must be shown to the user before it is written or run.
 
 ---
 
 ## Step 5 — Present the result
 
 **On success (exit 0):**
-- Show the variable assignments to the user as a
 - Interpret the solution in terms of the original problem
   (e.g., "Nurse A works Monday and Wednesday")
 - If the user asked to optimize, state the objective value achieved
@@ -148,13 +148,7 @@ rm -f "$TMPFILE"
 **On UNSATISFIABLE (exit 1):**
 - Clearly tell the user there is no solution
 - Suggest relaxing constraints: which constraints to weaken or remove
-- Example: "No valid schedule exists with the current constraints. Consider
-  allowing nurses to work 3 shifts instead of 2."
-
-**On error (exit 2):**
-- Show the error output
-- Check the model for: undeclared variables, wrong array bounds, syntax errors
-- Fix and retry
+- Example: "No valid schedule exists. Consider allowing nurses to work 3 shifts instead of 2."
 
 ---
 
